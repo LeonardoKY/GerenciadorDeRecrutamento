@@ -81,6 +81,13 @@ public class VagaService {
     @Transactional
     public Vaga salvar(Vaga vaga) {
 
+        // Impede cadastrar uma vaga que já possui ID.
+        if (vaga.getId() != null) {
+            throw new IllegalArgumentException(
+                    "Não é possível cadastrar uma vaga que já possui ID."
+            );
+        }
+
         validarDados(vaga);
 
         if (vaga.getEmpresa() == null ||

@@ -1,4 +1,3 @@
-
 package VagaCerta.GerenciadorDeRecrutamento.gerenciamento.service;
 
 import VagaCerta.GerenciadorDeRecrutamento.gerenciamento.model.Candidato;
@@ -53,12 +52,12 @@ public class CandidatoService {
 
     // Busca candidato pelo CPF.
     public Optional<Candidato> buscarPorCpf(String cpf) {
-        return candidatoRepository.findByCpf(cpf);
+        return candidatoRepository.findByCpf(normalizarCpf(cpf));
     }
 
     // Verifica se existe candidato cadastrado com determinado CPF.
     public boolean existePorCpf(String cpf) {
-        return candidatoRepository.existsByCpf(cpf);
+        return candidatoRepository.existsByCpf(normalizarCpf(cpf));
     }
 
     // Lista todos os candidatos.
@@ -69,6 +68,10 @@ public class CandidatoService {
     // Cadastra um novo candidato.
     @Transactional
     public Candidato salvar(Candidato candidato) {
+
+        validarCpf(candidato.getCpf());
+
+        candidato.setCpf(normalizarCpf(candidato.getCpf()));
 
         if (candidatoRepository.existsByCpf(candidato.getCpf())) {
             throw new IllegalStateException(
@@ -92,9 +95,13 @@ public class CandidatoService {
                         new IllegalArgumentException(
                                 "Candidato não encontrado."));
 
+        validarCpf(dados.getCpf());
+
+        String cpfNormalizado = normalizarCpf(dados.getCpf());
+
         // Verifica se o CPF pertence a outro candidato.
         if (candidatoRepository.existsByCpfAndIdNot(
-                dados.getCpf(), id)) {
+                cpfNormalizado, id)) {
 
             throw new IllegalStateException(
                     "Já existe outro candidato cadastrado com este CPF.");
@@ -110,7 +117,7 @@ public class CandidatoService {
 
         // Atualiza os dados cadastrais.
         candidato.setNome(dados.getNome());
-        candidato.setCpf(dados.getCpf());
+        candidato.setCpf(cpfNormalizado);
         candidato.setEmail(dados.getEmail());
         candidato.setNascimento(dados.getNascimento());
         candidato.setAnosExperiencia(dados.getAnosExperiencia());
@@ -138,5 +145,31 @@ public class CandidatoService {
         }
 
         candidatoRepository.delete(candidato);
+    }
+
+    // Valida o formato do CPF.
+    private void validarCpf(String cpf) {
+
+        if (cpf == null || cpf.isBlank()) {
+            throw new IllegalArgumentException(
+                    "O CPF é obrigatório.");
+        }
+
+        boolean formatoValido =
+                cpf.matches("\\d{11}")
+                        || cpf.matches("\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}");
+
+        if (!formatoValido) {
+            throw new IllegalArgumentException(
+                    "O CPF deve possuir exatamente 11 dígitos.");
+        }
+    }
+
+    // Remove a formatação do CPF, mantendo somente os números.
+    private String normalizarCpf(String cpf) {
+
+        validarCpf(cpf);
+
+        return cpf.replaceAll("\\D", "");
     }
 }
